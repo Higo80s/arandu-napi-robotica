@@ -1832,6 +1832,9 @@ Vigência: ${dataInicio} a ${dataFim}`;
                 const max = m.max_meses ? ` (Max: ${m.max_meses} meses)` : '';
                 const option = document.createElement('option');
                 option.value = m.id;
+                if (m.valor != null && m.valor !== '') {
+                    option.dataset.valor = String(m.valor);
+                }
                 option.textContent = `${m.nivel} - Mensal: R$ ${m.valor} - Vagas: ${m.vagas}${max}`;
                 if (selectedId && m.id == selectedId) option.selected = true;
                 modalidadeSelect.appendChild(option);
@@ -1855,12 +1858,18 @@ Vigência: ${dataInicio} a ${dataFim}`;
         const selectedMod = (typeof currentModalidades !== 'undefined')
             ? currentModalidades.find(m => m.id == modId)
             : null;
-        if (selectedMod && selectedMod.valor != null && selectedMod.valor !== '') {
-            const n = Number(selectedMod.valor);
+        const opt = modalidadeSelect.options[modalidadeSelect.selectedIndex];
+        const rawValor = (selectedMod && selectedMod.valor != null && selectedMod.valor !== '')
+            ? selectedMod.valor
+            : (opt && opt.dataset ? opt.dataset.valor : null);
+        if (rawValor != null && rawValor !== '') {
+            const n = Number(rawValor);
             el.value = Number.isFinite(n)
                 ? 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-                : ('R$ ' + selectedMod.valor);
+                : ('R$ ' + rawValor);
         } else if (!modId) {
+            el.value = '—';
+        } else {
             el.value = '—';
         }
     }

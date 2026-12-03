@@ -99,9 +99,10 @@
             </div>
             <div style="margin-bottom: 1rem;">
                 <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Valor Mensal (R$)</label>
-                <input type="text" name="valor_mensal" value="{{ "
-                    {:,.2f}".format(modalidade_edit.valor_mensal).replace('.', ',' ) if modalidade_edit else '' }}"
-                    required style="width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.375rem;">
+                <input type="text" name="valor_mensal"
+                    value="{% if modalidade_edit and modalidade_edit.valor_mensal is not none %}{{ modalidade_edit.valor_mensal|format_currency }}{% endif %}"
+                    required placeholder="Ex: 2.100,00"
+                    style="width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.375rem;">
             </div>
             <div style="margin-bottom: 1rem;">
                 <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Duração Máxima (Meses)</label>

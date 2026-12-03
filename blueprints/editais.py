@@ -7,7 +7,10 @@ from decimal import Decimal
 
 # [REFATORACAO] Imports centralizados
 from extensions import db
-from models import Edital, Bolsista, Modalidade, Campus, ProgramaAcademico, EditalRegra, RodadaSelecao, EtapaCronograma, Candidatura, ComentarioEdital
+from models import (
+    Edital, Bolsista, Modalidade, ProapDistribuicao, Campus, ProgramaAcademico,
+    EditalRegra, RodadaSelecao, EtapaCronograma, Candidatura, ComentarioEdital,
+)
 from utils import parse_flexible_date, sanitizar_cpf
 from forms.edital_form import EditalForm
 from services.edital_service import EditalService
@@ -251,13 +254,14 @@ def clean_currency(val):
     """
     Limpa e converte strings monetárias para Decimal (focada em R$).
     Aceita: "2.100,00", "2100,00", "R$ 2.100,00", "2100.00"
+    Também tolera o formato quebrado "3,100,00" (milhar e decimal com vírgula).
     """
     if val is None or val == '': return Decimal('0')
     if isinstance(val, Decimal): return val
     if isinstance(val, (int, float)): return Decimal(str(val))
     
     # Remove R$, espaços e outros caracteres não numéricos exceto ponto e vírgula
-    cleaned = re.sub(r'[^\d,.]', '', str(val))
+    cleaned = re.sub(r'[^\d,.]', '', str(val)).strip()
     
     if not cleaned: return Decimal('0')
 
@@ -269,9 +273,18 @@ def clean_currency(val):
         else:
             # Formato US: 1,234.56
             cleaned = cleaned.replace(',', '')
+    elif cleaned.count(',') > 1:
+        # Formato quebrado gerado por "{:,.2f}".replace('.', ','): "3,100,00"
+        # Última vírgula = decimal; demais = milhar.
+        parts = cleaned.split(',')
+        cleaned = ''.join(parts[:-1]) + '.' + parts[-1]
     elif ',' in cleaned:
         # Apenas vírgula: 1234,56
         cleaned = cleaned.replace(',', '.')
+    elif cleaned.count('.') > 1:
+        # "3.100.00" inválido → última casa decimal
+        parts = cleaned.split('.')
+        cleaned = ''.join(parts[:-1]) + '.' + parts[-1]
     
     try:
         return Decimal(cleaned)
@@ -941,9 +954,10 @@ def rodadas_imprimir_lista(id):
 def api_modalidades(edital_id):
     modalidades = Modalidade.query.filter_by(edital_id=edital_id).all()
     return jsonify([{
-        'id': m.id, 
-        'nivel': m.nivel, 
-        'valor': m.valor_mensal, 
+        'id': m.id,
+        'nivel': m.nivel,
+        # float evita Decimal→string no JSON e facilita o preenchimento do valor no form
+        'valor': float(m.valor_mensal) if m.valor_mensal is not None else None,
         'vagas': m.vagas,
         'max_meses': m.max_meses
     } for m in modalidades])
